@@ -25,3 +25,12 @@ python3 -m http.server 8080   # puis http://localhost:8080
 npm test                      # tests de la logique (node --test)
 node tests/sim.js 20 300      # simulation : générateur aléatoire vs directeur vs mode facile
 ```
+
+## Version Roblox
+
+Le dossier [`roblox/`](roblox/) contient la version Roblox du jeu, jouable entre amis et adaptée au PC comme au téléphone :
+- les mêmes règles : score façon Block Blast, trois niveaux, annulation, styles de blocs ;
+- un serveur qui fait autorité ;
+- les grilles des amis en direct.
+
+Pour y jouer tout de suite, ouvre `roblox/CosyBlocks.rbxl` dans Roblox Studio. Le reste de l'installation, avec Rojo, et les tests sont expliqués dans [`roblox/README.md`](roblox/README.md).
