@@ -222,7 +222,9 @@
     const el = document.createElement('div');
     el.className = 'float ' + cls; el.textContent = text;
     el.style.left = x + 'px'; el.style.top = y + 'px';
-    if (color) el.style.webkitTextStrokeColor = color;
+    el.classList.add('outlined');
+    el.dataset.text = text;                  // copie dessinée derrière pour le contour
+    if (color) el.style.setProperty('--oc', color);
     $('floaters').appendChild(el);
     const a = el.animate(keyframes, { duration: dur, easing: 'cubic-bezier(.22,.8,.3,1)', fill: 'forwards' });
     a.onfinish = () => el.remove();
@@ -441,6 +443,7 @@
       if (!G.over) return;                 // coup annulé pendant la vague de fin
       refreshUndo();
       $('over-score').textContent = G.score;
+      $('over-score').dataset.text = G.score;
       $('over-best').textContent = best;
       $('over-record').hidden = !(bestBeaten && G.score >= best && G.score > 0);
       openModal('modal-over');

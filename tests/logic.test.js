@@ -41,16 +41,17 @@ test('score : 1 pt/bloc + bonus lignes x combo', () => {
   s.grid[0][0] = 4; // évite le perfect clear
   for (let c = 0; c < 7; c++) s.grid[7][c] = 2;
   let r = Game.applyMove(s, 0, 7, 7);
-  assert.strictEqual(r.points.total, 1 + 10);
+  assert.strictEqual(r.points.total, 1 + 80);
   assert.strictEqual(s.combo, 1);
   for (let c = 0; c < 7; c++) s.grid[6][c] = 2;
   s.pieces[1] = P('dot');
   r = Game.applyMove(s, 1, 6, 7);
   assert.strictEqual(r.comboMult, 2);
-  assert.strictEqual(r.points.lines, 20);
-  assert.strictEqual(Game.lineScore(2), 30);
-  assert.strictEqual(Game.lineScore(3), 60);
-  assert.strictEqual(Game.lineScore(4), 100);
+  assert.strictEqual(r.points.lines, 160);
+  assert.strictEqual(Game.lineScore(1), 80);
+  assert.strictEqual(Game.lineScore(2), 240);
+  assert.strictEqual(Game.lineScore(3), 480);
+  assert.strictEqual(Game.lineScore(4), 800);
 });
 
 test('combo retombe après quelques poses sans effacement', () => {
@@ -62,12 +63,12 @@ test('combo retombe après quelques poses sans effacement', () => {
   assert.strictEqual(s.combo, 0);
 });
 
-test('perfect clear : bonus +300', () => {
+test('perfect clear : gros bonus', () => {
   const s = state();
   for (let c = 0; c < 7; c++) s.grid[0][c] = 3;
   const r = Game.applyMove(s, 0, 0, 7);
   assert.ok(r.perfect);
-  assert.strictEqual(r.points.perfect, 300);
+  assert.strictEqual(r.points.perfect, Game.PERFECT_BONUS);
 });
 
 test('refill quand les 3 pièces sont posées', () => {

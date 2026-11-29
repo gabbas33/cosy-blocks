@@ -38,9 +38,9 @@ html, body {
 #best {
   position: absolute; left: 104px; top: -6px; line-height: 80px;
   font-size: 58px; font-weight: 800; letter-spacing: 0; white-space: nowrap;
-  background: linear-gradient(180deg, #ffc23a 0%, #fba530 60%, #f6902a 100%);
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-  filter: drop-shadow(0 2px 1px rgba(150, 90, 30, .28));
+  /* couleur pleine : le dégradé découpé dans le texte se redessine mal sur iPhone quand les chiffres changent */
+  color: #fa9f2c;
+  text-shadow: 0 -1px 0 rgba(255, 214, 120, .55), 0 2px 1px rgba(150, 90, 30, .3);
 }
 
 /* boutons */
@@ -76,7 +76,7 @@ html, body {
 @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
 #heart-pop { transform-origin: 50% 50%; }
 #score {
-  position: absolute; left: 0; top: 39px; width: 400px; text-align: center;
+  position: absolute; left: -262px; top: 39px; width: 924px; text-align: center;
   font-size: 108px; font-weight: 800; line-height: 150px; color: #fff; letter-spacing: 4px;
   text-shadow: 0 5px 0 rgba(140, 135, 160, .45), 0 9px 9px rgba(90, 70, 70, .25);
 }
@@ -85,19 +85,16 @@ html, body {
   position: absolute; transform: translate(-50%, -50%); white-space: nowrap; pointer-events: none;
   color: #fff; text-align: center; will-change: transform, opacity;
 }
-.float.word {
-  font-size: 150px; letter-spacing: 1px;
-  -webkit-text-stroke: 16px #e0731c; paint-order: stroke fill;
-  text-shadow: 0 8px 14px rgba(110, 50, 10, .4);
+/* Texte avec contour épais. Safari (iPhone) ne gère pas « paint-order » sur le texte HTML : le contour
+   mangeait l'intérieur des chiffres. Le contour est donc dessiné par une copie du texte placée derrière. */
+.outlined { isolation: isolate; }
+.outlined::before {
+  content: attr(data-text); position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  color: var(--oc); -webkit-text-stroke: var(--ow) var(--oc); text-shadow: var(--osh);
 }
-.float.sub {
-  font-size: 66px; -webkit-text-stroke: 12px #8a45c8; paint-order: stroke fill;
-  text-shadow: 0 5px 10px rgba(60, 20, 100, .4);
-}
-.float.pts {
-  font-size: 84px; color: #fff7d6; -webkit-text-stroke: 12px #c8601a; paint-order: stroke fill;
-  text-shadow: 0 4px 8px rgba(100, 40, 0, .35);
-}
+.float.word { font-size: 150px; letter-spacing: 1px; --oc: #e0731c; --ow: 16px; --osh: 0 8px 14px rgba(110, 50, 10, .4); }
+.float.sub { font-size: 66px; --oc: #8a45c8; --ow: 12px; --osh: 0 5px 10px rgba(60, 20, 100, .4); }
+.float.pts { font-size: 84px; color: #fff7d6; --oc: #c8601a; --ow: 12px; --osh: 0 4px 8px rgba(100, 40, 0, .35); }
 
 /* ---------- Panneaux ---------- */
 .modal {
@@ -159,6 +156,6 @@ input[type=range]::-moz-range-thumb { width: 26px; height: 26px; border-radius: 
 .btns.col { flex-direction: column; align-items: center; }
 .pill[hidden] { display: none; }
 .pill.big { font-size: 26px; padding: 16px 44px; }
-.over-score { font-size: 78px; line-height: 1.1; margin: 6px 0 4px; color: #fff; -webkit-text-stroke: 10px #e0731c; paint-order: stroke fill; text-shadow: 0 6px 10px rgba(110,50,10,.3); }
+.over-score { position: relative; font-size: 78px; line-height: 1.1; margin: 6px 0 4px; color: #fff; --oc: #e0731c; --ow: 10px; --osh: 0 6px 10px rgba(110,50,10,.3); }
 .over-best { font-size: 20px; opacity: .85; }
 .over-best b { color: #d9731a; font-size: 26px; margin-left: 6px; }

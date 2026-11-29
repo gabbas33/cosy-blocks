@@ -6,8 +6,22 @@
   'use strict';
   const N = Pieces.N;
 
-  const LINE_BONUS = [0, 10, 30, 60, 100, 150, 210, 280, 360, 450];
-  const PERFECT_BONUS = 300;
+  /* Comptabilité façon Block Blast. La formule officielle n'est pas publiée : ce barème reprend ce que
+     les guides de joueurs décrivent le plus souvent. Tout est ici, pour l'ajuster sur des parties réelles.
+       - chaque bloc posé : +1
+       - lignes effacées : 10 points par bloc effacé (une ligne = 80), avec un coefficient selon le nombre
+         de lignes effacées d'un coup (2 lignes = x3, 3 = x6, 4 = x10…)
+       - multiplicateur de combo : x1 au premier coup qui efface, x2 au suivant, x3…
+         (le combo tient tant qu'on efface au moins une fois toutes les 3 poses)
+       - plateau entièrement vidé : bonus fixe */
+  const SCORING = {
+    perBlockPlaced: 1,
+    perClearedBlock: 10,
+    multiLine: [0, 1, 3, 6, 10, 15, 21, 28, 36, 45, 55, 66, 78, 91, 105, 120, 136],
+    perfect: 2400,
+  };
+  const LINE_BONUS = SCORING.multiLine.map(k => k * SCORING.perClearedBlock * 8);
+  const PERFECT_BONUS = SCORING.perfect;
   const COMBO_GRACE = 3; // nb de poses sans effacement avant que le combo retombe
   const RESCUES = 3;     // coups de pouce par partie en mode facile
 
@@ -97,7 +111,8 @@
 
   function lineScore(nLines) {
     if (nLines <= 0) return 0;
-    return nLines < LINE_BONUS.length ? LINE_BONUS[nLines] : LINE_BONUS[LINE_BONUS.length - 1] + (nLines - 9) * 100;
+    if (nLines < LINE_BONUS.length) return LINE_BONUS[nLines];
+    return (nLines * (nLines + 1) / 2) * SCORING.perClearedBlock * 8;
   }
 
   /**
@@ -130,7 +145,7 @@
     for (const k of cleared) s.grid[k.r][k.c] = -1;
 
     // score
-    const placePts = placed.length;
+    const placePts = placed.length * SCORING.perBlockPlaced;
     let comboMult = 1, linePts = 0, perfectPts = 0;
     if (nLines > 0) {
       s.combo += 1;
@@ -178,5 +193,5 @@
     } catch (e) { return null; }
   }
 
-  return { N, LINE_BONUS, PERFECT_BONUS, COMBO_GRACE, RESCUES, emptyGrid, rescue, canRescue, stuckSlots, newState, refill, setPieces, dirCtx, generatePieces, findFullLines, previewLines, isEmpty, anyMove, lineScore, applyMove, serialize, deserialize };
+  return { N, SCORING, LINE_BONUS, PERFECT_BONUS, COMBO_GRACE, RESCUES, emptyGrid, rescue, canRescue, stuckSlots, newState, refill, setPieces, dirCtx, generatePieces, findFullLines, previewLines, isEmpty, anyMove, lineScore, applyMove, serialize, deserialize };
 });
