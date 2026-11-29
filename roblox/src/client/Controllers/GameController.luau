@@ -98,7 +98,7 @@ local function setLayout(name: string)
 	end
 end
 setLayout("portrait")
-local WORDS = { "Good!", "Great!", "Excellent!", "Amazing!", "Incredible!" }
+local WORDS = { "Bien !", "Super !", "Excellent !", "Génial !", "Incroyable !" }
 
 local localPlayer = Players.LocalPlayer
 local remotes: Net.Remotes = {}
@@ -253,7 +253,7 @@ local function card(parent: Instance, height: number, title: string): Frame
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromOffset(LAY.modal.X, LAY.modal.Y),
 		Size = UDim2.fromOffset(720, height),
-		BackgroundColor3 = Color3.fromHex("F0E2C9"),
+		BackgroundColor3 = Color3.new(1, 1, 1), -- le UIGradient multiplie cette couleur
 		BorderSizePixel = 0,
 		Visible = false,
 		Parent = parent,
@@ -280,20 +280,41 @@ local function pill(parent: Instance, text: string, x: number, y: number, w: num
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromOffset(x, y),
 		Size = UDim2.fromOffset(w, 104),
-		BackgroundColor3 = if primary then Color3.fromHex("F59A2A") else Color3.fromHex("CDB794"),
-		AutoButtonColor = true,
+		BackgroundColor3 = Color3.fromHex("CDB794"),
+		BackgroundTransparency = if primary then 1 else 0,
+		AutoButtonColor = not primary,
 		Font = Ui.FONT,
-		Text = text,
+		Text = if primary then "" else text,
 		TextSize = 46,
-		TextColor3 = if primary then Color3.new(1, 1, 1) else Ui.INK,
+		TextColor3 = Ui.INK,
 		BorderSizePixel = 0,
 		Parent = parent,
 	})
 	Ui.corner(0.5).Parent = b
 	if primary then
+		-- Un UIGradient teinte aussi le texte de son objet : le dégradé orange va sur un fond
+		-- séparé (blanc, car le dégradé multiplie la couleur), et le texte blanc sur un label au-dessus.
+		local fill = make("Frame", {
+			Name = "Fill",
+			Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			BorderSizePixel = 0,
+			Parent = b,
+		})
+		Ui.corner(0.5).Parent = fill
 		make("UIGradient", {
 			Rotation = 90,
 			Color = ColorSequence.new(Color3.fromHex("FFB43C"), Color3.fromHex("F07D1F")),
+			Parent = fill,
+		})
+		make("TextLabel", {
+			Name = "Label",
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			Font = Ui.FONT,
+			Text = text,
+			TextSize = 46,
+			TextColor3 = Color3.new(1, 1, 1),
 			Parent = b,
 		})
 	end
@@ -382,7 +403,7 @@ local function build()
 	local backdrop = make("Frame", {
 		Name = "Backdrop",
 		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Ui.SAND,
+		BackgroundColor3 = Color3.new(1, 1, 1), -- le UIGradient (sable) multiplie cette couleur
 		BorderSizePixel = 0,
 		Parent = gui,
 	})
@@ -573,7 +594,7 @@ local function build()
 			local cell = make("Frame", {
 				Position = UDim2.fromOffset(BX + c * C + 1.5, BY + r * C + 1.5),
 				Size = UDim2.fromOffset(99, 99),
-				BackgroundColor3 = Ui.CELL,
+				BackgroundColor3 = Color3.new(1, 1, 1), -- le UIGradient multiplie cette couleur
 				BorderSizePixel = 0,
 				Parent = stage,
 			})
@@ -1387,7 +1408,7 @@ local function onLanded(res: GameLogic.MoveResult)
 		local tier = math.min(res.nLines - 1 + (if res.combo >= 4 then 1 else 0), 4)
 		if res.perfect then
 			task.delay(0.32, function()
-				floatText("Perfect!", BX + 408, BY + 388, 150, Color3.fromHex("E0731C"), wordKeys, 1.5)
+				floatText("Parfait !", BX + 408, BY + 388, 150, Color3.fromHex("E0731C"), wordKeys, 1.5)
 				play("Perfect")
 				sparkles(BX + 408, BY + 408, 40, 330, Color3.fromHex("FFD35C"))
 			end)

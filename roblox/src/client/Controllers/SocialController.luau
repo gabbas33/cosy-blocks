@@ -262,7 +262,7 @@ local function onFeed(ev: any)
 	end
 	local v = tonumber(ev.value) or 0
 	if ev.kind == "perfect" then
-		toast(`✨ {ev.name} a fait un Perfect !`)
+		toast(`✨ {ev.name} a vidé sa grille !`)
 	elseif ev.kind == "combo" then
 		toast(`🔥 {ev.name} enchaîne un combo x{v} !`)
 	elseif ev.kind == "record" then
