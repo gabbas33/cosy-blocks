@@ -23,7 +23,7 @@
       grace: 0,          // poses restantes avant reset du combo
       dry: 0,            // poses depuis le dernier effacement (sert au directeur)
       recent: [],        // dernières formes proposées (variété)
-      mode: (opts && opts.mode) || 'normal',              // 'easy' | 'normal'
+      mode: (opts && opts.mode) || 'normal',              // 'normal' | 'easy' | 'zen' (très facile)
       rescues: (opts && opts.mode) === 'easy' ? RESCUES : 0,
       pieces: [null, null, null],
       over: false,
@@ -33,13 +33,17 @@
   }
 
   // contexte transmis au directeur de pièces
-  function dirCtx(s) { return { combo: s.combo, grace: s.grace, dry: s.dry || 0, recent: s.recent || [], easy: s.mode === 'easy' }; }
-  const canRescue = s => s.mode === 'easy' && (s.rescues | 0) > 0;
+  function dirCtx(s) {
+    return { combo: s.combo, grace: s.grace, dry: s.dry || 0, recent: s.recent || [], easy: s.mode === 'easy' || s.mode === 'zen', zen: s.mode === 'zen' };
+  }
+  // très facile : coups de pouce illimités ; facile : 3 par partie
+  const canRescue = s => s.mode === 'zen' || (s.mode === 'easy' && (s.rescues | 0) > 0);
 
   /* Coup de pouce : remplace les pièces restantes (toutes impossibles à poser) par celles fournies. */
   function rescue(s, slots, pieces) {
     slots.forEach((slot, i) => { s.pieces[slot] = pieces[i]; });
-    s.rescues = Math.max(0, (s.rescues | 0) - 1);
+    if (s.mode !== 'zen') s.rescues = Math.max(0, (s.rescues | 0) - 1);
+    s.rescueCount = (s.rescueCount | 0) + 1;   // statistique (non sauvegardée)
     s.recent = (s.recent || []).concat(pieces.map(p => p.name)).slice(-6);
     s.over = !anyMove(s.grid, s.pieces);
   }
@@ -170,7 +174,7 @@
       const o = JSON.parse(str);
       if (!o || !Array.isArray(o.grid) || o.grid.length !== N || !Array.isArray(o.pieces)) return null;
       if (!o.grid.every(r => Array.isArray(r) && r.length === N)) return null;
-      return { grid: o.grid, score: o.score | 0, combo: o.combo | 0, grace: o.grace | 0, dry: o.dry | 0, recent: Array.isArray(o.recent) ? o.recent : [], pieces: o.pieces, over: !!o.over, mode: o.mode === 'easy' ? 'easy' : 'normal', rescues: o.rescues | 0 };
+      return { grid: o.grid, score: o.score | 0, combo: o.combo | 0, grace: o.grace | 0, dry: o.dry | 0, recent: Array.isArray(o.recent) ? o.recent : [], pieces: o.pieces, over: !!o.over, mode: o.mode === 'easy' || o.mode === 'zen' ? o.mode : 'normal', rescues: o.rescues | 0 };
     } catch (e) { return null; }
   }
 

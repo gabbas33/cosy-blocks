@@ -156,3 +156,49 @@ test('coup de pouce : bloqué en mode facile -> pièces remplacées au lieu du g
   s3.pieces = [Pieces.makePiece('dot', rng), Pieces.makePiece('o3', rng), null];
   assert.ok(Game.applyMove(s3, 0, 1, 1, rng, { deferRefill: true }).over);
 });
+
+test('très facile : coups de pouce illimités, jamais de game over', () => {
+  const rng = seeded(21);
+  const s = Game.newState(rng, { mode: 'zen', budgetMs: 1e9 });
+  for (let k = 0; k < 6; k++) {   // bloqué 6 fois de suite : toujours sauvé
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) s.grid[r][c] = (r + c) % 6;
+    for (let r = 0; r < 8; r++) { s.grid[r][r] = -1; s.grid[r][(r + 4) % 8] = -1; }
+    s.pieces = [Pieces.makePiece('dot', rng), Pieces.makePiece('o2', rng), Pieces.makePiece('i3h', rng)];
+    const res = Game.applyMove(s, 0, 0, 0, rng, { budgetMs: 1e9 });
+    assert.strictEqual(res.over, false, `sauvé au blocage n°${k + 1}`);
+    assert.ok(Game.anyMove(s.grid, s.pieces));
+  }
+  assert.strictEqual(Game.deserialize(Game.serialize(s)).mode, 'zen');
+});
+
+test('très facile : pièces mieux adaptées à la grille que le mode facile', () => {
+  const measure = zen => {
+    let clearNow = 0, snugSum = 0, total = 0;
+    for (let i = 0; i < 40; i++) {
+      const rng = seeded(1200 + i);
+      const g = Game.emptyGrid();
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (rng() < 0.45) g[r][c] = 0;
+      for (let r = 0; r < 8; r++) if (g[r].every(v => v !== -1)) g[r][0] = -1;
+      for (let c = 0; c < 8; c++) if (g.every(row => row[c] !== -1)) g[0][c] = -1;
+      const ps = D.generate(g, { easy: true, zen }, OPTS(rng));
+      const rows = D.toRows(g);
+      for (const p of ps) {
+        total++;
+        const sh = D.SH[p.name];
+        let canClear = false, best = 0;
+        for (let r = 0; r <= 8 - sh.h; r++) for (let c = 0; c <= 8 - sh.w; c++) {
+          if (!D.fits(rows, sh, r, c)) continue;
+          if (D.place(rows, sh, r, c).lines) canClear = true;
+          best = Math.max(best, D.snug(rows, sh, r, c));
+        }
+        if (canClear) clearNow++;
+        snugSum += best;
+      }
+    }
+    return { clearNow: clearNow / total, snug: snugSum / total };
+  };
+  const e = measure(false), z = measure(true);
+  assert.ok(z.clearNow >= e.clearNow, `pièces qui effacent tout de suite : très facile ${z.clearNow.toFixed(2)} vs facile ${e.clearNow.toFixed(2)}`);
+  assert.ok(z.snug > e.snug, `emboîtement moyen : très facile ${z.snug.toFixed(2)} vs facile ${e.snug.toFixed(2)}`);
+  console.log(`    effacent tout de suite : facile ${(100 * e.clearNow).toFixed(0)} % -> très facile ${(100 * z.clearNow).toFixed(0)} % ; emboîtement : ${(100 * e.snug).toFixed(0)} % -> ${(100 * z.snug).toFixed(0)} %`);
+});

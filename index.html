@@ -88,8 +88,26 @@
     <h2>Réglages</h2>
     <label class="row"><span>Son</span><input type="checkbox" id="opt-sound"><i class="sw"></i></label>
     <label class="row"><span>Musique</span><input type="checkbox" id="opt-music"><i class="sw"></i></label>
-    <label class="row"><span>Mode facile<small>Pièces plus simples et 3 coups de pouce</small></span><input type="checkbox" id="opt-easy"><i class="sw"></i></label>
     <label class="row"><span>Vibration</span><input type="checkbox" id="opt-vibe"><i class="sw"></i></label>
+    <div class="field">
+      <div class="field-head"><span>Difficulté</span></div>
+      <div class="seg" id="opt-level" role="radiogroup" aria-label="Difficulté">
+        <button type="button" data-v="normal">Normal</button>
+        <button type="button" data-v="easy">Facile</button>
+        <button type="button" data-v="zen">Très facile</button>
+      </div>
+      <small id="level-hint"></small>
+    </div>
+    <div class="field">
+      <div class="field-head"><label for="opt-sensi">Sensibilité</label><b id="sensi-val">×1.0</b></div>
+      <input type="range" id="opt-sensi" min="1" max="2.5" step="0.1">
+      <small>Plus c'est haut, moins tu as besoin de bouger le doigt.</small>
+    </div>
+    <div class="field">
+      <div class="field-head"><label for="opt-lift">Hauteur de la pièce</label><b id="lift-val"></b></div>
+      <input type="range" id="opt-lift" min="0.5" max="2.5" step="0.1">
+      <small>Distance entre ton doigt et la pièce que tu tiens.</small>
+    </div>
     <div class="btns">
       <button class="pill ghost" id="btn-restart">Recommencer</button>
       <button class="pill" data-close>Fermer</button>

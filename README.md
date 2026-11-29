@@ -7,7 +7,11 @@ Puzzle de blocs en cuir sur une grille 8×8, pensé pour se détendre : on gliss
 ## Points forts
 
 - **Un « directeur » de pièces.** Il simule des dizaines de trios possibles et choisit ceux qui mènent à de bons effacements et à des combos.
-- **Un mode facile**, activé par défaut : pièces plus simples, aimantation large et 3 coups de pouce par partie.
+- **Trois niveaux de difficulté :**
+  - **Normal**, sans aide ;
+  - **Facile**, par défaut : pièces plus simples, aimantation large et 3 coups de pouce par partie ;
+  - **Très facile** : pièces choisies pour s'emboîter dans ta grille ou effacer une ligne tout de suite, coups de pouce illimités.
+- **Une sensibilité réglable** : la pièce peut aller jusqu'à 2,5 fois plus vite que le doigt. La hauteur de la pièce au-dessus du doigt se règle aussi.
 - **Le côté satisfaisant :** animations, particules, sons générés en direct et vibrations.
 - **Une sauvegarde locale** du record, de la partie en cours et des réglages.
 

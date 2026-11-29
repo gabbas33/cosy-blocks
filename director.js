@@ -38,6 +38,27 @@
     SH[name] = { name, m, h: rows.length, w: rows[0].length, n: m.reduce((a, v) => a + PC[v], 0), weight: Pieces.SHAPES[name].weight };
   }
   const NAMES = Pieces.NAMES;
+  // cellules de chaque forme et nombre de côtés extérieurs (périmètre)
+  for (const name of NAMES) {
+    const s = SH[name], cells = [];
+    s.m.forEach((v, r) => { for (let c = 0; c < 8; c++) if ((v >> c) & 1) cells.push([r, c]); });
+    let inner = 0;
+    for (const [r, c] of cells) for (const [r2, c2] of cells) if ((r2 === r && c2 === c + 1) || (c2 === c && r2 === r + 1)) inner++;
+    s.cells = cells; s.perim = cells.length * 4 - inner * 2;
+  }
+  // part des côtés de la pièce posée en (r,c) qui touchent un bloc ou un bord (1 = s'emboîte parfaitement)
+  function snug(rows, s, r0, c0) {
+    let touch = 0;
+    for (const [dr, dc] of s.cells) {
+      const r = r0 + dr, c = c0 + dc;
+      for (const [nr, nc] of [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]]) {
+        if (nr < 0 || nr > 7 || nc < 0 || nc > 7) { touch++; continue; }
+        const inPiece = s.cells.some(([a, b]) => a === nr - r0 && b === nc - c0);
+        if (!inPiece && ((rows[nr] >> nc) & 1)) touch++;
+      }
+    }
+    return touch / s.perim;
+  }
 
   function toRows(grid) {
     const out = new Array(8);
@@ -155,7 +176,8 @@
     const rng = opts.rng || Math.random;
     const t0 = nowMs(), budget = opts.budgetMs || 60, maxEval = opts.maxEval || 48;
     const count = opts.count || 3;
-    const easy = !!ctx.easy;               // mode facile : pièces petites et tolérantes, choix toujours parmi les meilleures
+    const zen = !!ctx.zen;                 // très facile : pièces taillées pour la grille du moment
+    const easy = !!ctx.easy || zen;        // mode facile : pièces petites et tolérantes, choix toujours parmi les meilleures
     const rows = toRows(grid);
     let filled = 0; for (const v of rows) filled += PC[v];
     const f = filled / 64;
@@ -164,23 +186,25 @@
     const stats = {};
     for (const name of NAMES) {
       const s = SH[name];
-      let fitsN = 0, clearN = 0, maxL = 0;
+      let fitsN = 0, clearN = 0, maxL = 0, maxSnug = 0;
       for (let r = 0; r <= 8 - s.h; r++) for (let c = 0; c <= 8 - s.w; c++) {
         if (!fits(rows, s, r, c)) continue;
         fitsN++;
         const pl = place(rows, s, r, c);
         if (pl.lines) { clearN++; if (pl.lines > maxL) maxL = pl.lines; }
+        if (zen && filled > 0) maxSnug = Math.max(maxSnug, snug(rows, s, r, c));
       }
-      stats[name] = { fitsN, clearN, maxL };
+      stats[name] = { fitsN, clearN, maxL, maxSnug };
     }
 
-    const heavyPenalty = easy ? (f > 0.4 ? 0.1 : f > 0.25 ? 0.25 : 0.4) : f > 0.55 ? 0.25 : f > 0.4 ? 0.6 : 1;
+    const heavyPenalty = zen ? (f > 0.3 ? 0.03 : 0.15) : easy ? (f > 0.4 ? 0.1 : f > 0.25 ? 0.25 : 0.4) : f > 0.55 ? 0.25 : f > 0.4 ? 0.6 : 1;
     const recent = ctx.recent || [];
     const baseW = NAMES.map(name => {
       const s = SH[name], st = stats[name];
       let w = s.weight;
       if (s.n >= 5) w *= heavyPenalty;
       if (easy && s.n <= 3) w *= 1.5;
+      if (zen) w *= (st.clearN > 0 ? 3 + Math.min(st.clearN, 6) * 0.5 : 1) * (0.5 + st.maxSnug);   // pièces qui effacent ou bouchent un trou
       if (!st.fitsN) w *= 0.06;
       const ml = Math.min(st.maxL, 3);
       w *= 1 + 0.5 * ml + 0.45 * ml * ml;   // pièces qui effacent plusieurs lignes d'un coup
@@ -232,6 +256,13 @@
           if (SH[n].n >= 5) heavy++;
         }
         cd.score += 30 * res.okOrders / res.nOrders + 3 * room + (fitAll ? 12 : -30) - 8 * heavy;
+        if (zen) {
+          // très facile : le trio marche dans tous les ordres, et chaque pièce trouve sa place dans la grille actuelle
+          let fitBonus = 0;
+          // une pièce qui efface de plusieurs façons est facile à bien poser, même sans réfléchir
+          for (const n of cd.names) { const st = stats[n]; fitBonus += (st.clearN > 0 ? 18 + 5 * Math.min(st.clearN, 5) : 0) + 25 * st.maxSnug; }
+          cd.score += (res.okOrders === res.nOrders ? 30 : -40) + fitBonus;
+        }
       }
       evaluated.push(cd);
     }
@@ -289,6 +320,6 @@
     return search(toRows(grid), pieces.map(p => SH[p.name]), ctx || {}, 6);
   }
 
-  const D = { generate, createJob, analyze, search, toRows, fits, place, boardValue, SH, lastInfo: null };
+  const D = { generate, createJob, analyze, snug, search, toRows, fits, place, boardValue, SH, lastInfo: null };
   return D;
 });

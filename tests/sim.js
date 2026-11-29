@@ -31,7 +31,7 @@ function botMove(s, rng, casual) {
 
 function play(generator, seed, maxMoves, casual) {
   const rng = seeded(seed), brng = seeded(seed * 7 + 1);
-  const opts = generator === 'random' ? { generator: (g, r) => Pieces.generate(g, r, 3) } : { budgetMs: 1e9, maxEval: 40, mode: generator === 'facile' ? 'easy' : 'normal' };
+  const opts = generator === 'random' ? { generator: (g, r) => Pieces.generate(g, r, 3) } : { budgetMs: 1e9, maxEval: 40, mode: generator === 'facile' ? 'easy' : generator === 'tresfacile' ? 'zen' : 'normal' };
   const s = Game.newState(rng, opts);
   const st = { moves: 0, clears: 0, lines: 0, multi: 0, perfect: 0, maxCombo: 0, sets: 0, setsWithClear: 0, comboMoves: 0 };
   let setClear = false;
@@ -47,7 +47,7 @@ function play(generator, seed, maxMoves, casual) {
     if (res.refilled) { st.sets++; if (setClear) st.setsWithClear++; setClear = false; }
   }
   st.score = s.score;
-  st.rescuesUsed = s.mode === 'easy' ? Game.RESCUES - s.rescues : 0;
+  st.rescuesUsed = s.mode === 'easy' ? Game.RESCUES - s.rescues : (s.rescueCount || 0);
   return st;
 }
 

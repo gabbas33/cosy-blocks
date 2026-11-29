@@ -15,7 +15,17 @@
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
     del(k) { try { localStorage.removeItem(k); } catch (e) {} },
   };
-  const settings = Object.assign({ sound: true, music: true, vibrate: true, easy: true }, DEMO ? {} : store.get('bb_settings', {}));
+  const settings = Object.assign({ sound: true, music: true, vibrate: true, level: 'easy', sensi: 1, lift: 1.35 }, DEMO ? {} : store.get('bb_settings', {}));
+  // ancien réglage on/off du mode facile -> niveau
+  if (!['normal', 'easy', 'zen'].includes(settings.level)) settings.level = 'easy';
+  if (typeof settings.easy === 'boolean') { if (!settings.easy && !store.get('bb_settings', {}).level) settings.level = 'normal'; delete settings.easy; }
+  settings.sensi = Math.min(2.5, Math.max(1, +settings.sensi || 1));
+  settings.lift = Math.min(2.5, Math.max(0.5, +settings.lift || 1.35));
+  const LEVEL_HINT = {
+    normal: 'Le jeu sans aide : à toi de jouer.',
+    easy: 'Pièces plus simples et 3 coups de pouce par partie.',
+    zen: 'Pièces taillées pour ta grille et coups de pouce illimités.',
+  };
   let best = DEMO ? 62106 : store.get('bb_best', 0);
 
   A.enabled.sound = settings.sound; A.enabled.music = settings.music; A.vibrate = settings.vibrate;
@@ -139,10 +149,9 @@
   function startNew(saved) {
     reqGen++;
     resetVisuals();
-    G = saved || Game.newState(undefined, { budgetMs: 15, mode: settings.easy ? 'easy' : 'normal' });
+    G = saved || Game.newState(undefined, { budgetMs: 15, mode: settings.level });
     if (!DEMO) {                                    // une partie sauvegardée suit le réglage actuel
-      if (settings.easy && G.mode !== 'easy') { G.mode = 'easy'; G.rescues = Game.RESCUES; }
-      if (!settings.easy) G.mode = 'normal';
+      if (G.mode !== settings.level) setLevel(settings.level, false);
     }
     dispScore = G.score; shownScore = -1;
     if (best > 0 && G.score > best) bestBeaten = true;
@@ -215,7 +224,15 @@
 
   /* ---------- géométrie du tray / drag ---------- */
   const slotCenter = i => ({ x: TRAY.cx[i], y: TRAY.cy });
-  function dragTarget(p, piece) { return { x: p.x, y: p.y - (piece.h * C / 2 + 1.35 * C) }; }
+  // position visée par la pièce : au-dessus du doigt, et le déplacement est amplifié par la sensibilité
+  function dragTarget(d, piece) {
+    const p0 = d.p0 || d.p;
+    const bx = p0.x, by = p0.y - (piece.h * C / 2 + settings.lift * C);
+    return {
+      x: Math.min(1000, Math.max(-80, bx + (d.p.x - p0.x) * settings.sensi)),
+      y: Math.min(1900, Math.max(80, by + (d.p.y - p0.y) * settings.sensi)),
+    };
+  }
 
   function slotDraw(i, t) {
     const piece = G.pieces[i];
@@ -249,7 +266,7 @@
   /* ---------- snap / ghost ---------- */
   function computeSnap(d) {
     const piece = G.pieces[d.slot];
-    const tg = dragTarget(d.p, piece);
+    const tg = dragTarget(d, piece);
     const rf = (tg.y - piece.h * C / 2 - B.y) / C, cf = (tg.x - piece.w * C / 2 - B.x) / C;
     let best = null, bd = 1e9;
     for (let r = Math.floor(rf) - 2; r <= Math.ceil(rf) + 2; r++)
@@ -259,7 +276,7 @@
         if (d.snap && d.snap.r === r && d.snap.c === c) dist -= 0.18; // hystérésis anti-scintillement
         if (dist < bd) { bd = dist; best = { r, c }; }
       }
-    return best && bd < (settings.easy ? 1.9 : 1.35) ? best : null;
+    return best && bd < (G.mode === 'zen' ? 2.2 : G.mode === 'easy' ? 1.9 : 1.35) ? best : null;
   }
 
   /* ---------- entrées ---------- */
@@ -277,7 +294,7 @@
     const sl = slots[i];
     if (sl.appearAt !== undefined && now() - sl.appearAt < 80) return;
     const from = slotDraw(i, now()) || { cx: slotCenter(i).x, cy: slotCenter(i).y, cell: TRAY.cell };
-    drag = { slot: i, id: e.pointerId, p, t0: now(), from: { x: from.cx, y: from.cy, cell: from.cell }, center: { x: from.cx, y: from.cy }, cell: from.cell, snap: null, ghost: null, phase: 'drag' };
+    drag = { slot: i, id: e.pointerId, p, p0: p, t0: now(), from: { x: from.cx, y: from.cy, cell: from.cell }, center: { x: from.cx, y: from.cy }, cell: from.cell, snap: null, ghost: null, phase: 'drag' };
     try { cv.setPointerCapture(e.pointerId); } catch (err) {}
     pvKey = ''; pvSet = null;
     A.pickup();
@@ -401,17 +418,29 @@
   function newGame() { closeModals(); startNew(); }
   $('btn-restart').addEventListener('click', () => { A.click(); newGame(); });
   $('btn-replay').addEventListener('click', () => { A.click(); newGame(); });
-  function syncOpts() { $('opt-sound').checked = settings.sound; $('opt-music').checked = settings.music; $('opt-vibe').checked = settings.vibrate; $('opt-easy').checked = settings.easy; }
+  function syncOpts() {
+    $('opt-sound').checked = settings.sound; $('opt-music').checked = settings.music; $('opt-vibe').checked = settings.vibrate;
+    document.querySelectorAll('#opt-level button').forEach(b => { const on = b.dataset.v === settings.level; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+    $('level-hint').textContent = LEVEL_HINT[settings.level];
+    const fr = x => x.toFixed(1).replace('.', ',');
+    $('opt-sensi').value = settings.sensi; $('sensi-val').textContent = '×' + fr(settings.sensi);
+    $('opt-lift').value = settings.lift; $('lift-val').textContent = fr(settings.lift) + ' case' + (settings.lift >= 2 ? 's' : '');
+  }
+  // niveau de difficulté, appliqué tout de suite à la partie en cours
+  function setLevel(level, fromUser) {
+    const was = G.mode;
+    G.mode = level;
+    if (level === 'easy' && was !== 'easy') G.rescues = Game.RESCUES;
+    if (fromUser) { settings.level = level; saveSettings(); save(); syncOpts(); }
+    // bloqué au moment du changement : le coup de pouce part tout de suite
+    if (G.pieces.some(Boolean) && !Game.anyMove(G.grid, G.pieces) && Game.canRescue(G)) requestRescue(now() + 200);
+  }
   function saveSettings() { if (!DEMO) store.set('bb_settings', settings); }
   $('opt-sound').addEventListener('change', e => { settings.sound = e.target.checked; A.setSound(settings.sound); saveSettings(); A.click(); });
   $('opt-music').addEventListener('change', e => { settings.music = e.target.checked; A.init(); A.setMusic(settings.music); saveSettings(); });
-  $('opt-easy').addEventListener('change', e => {
-    settings.easy = e.target.checked; saveSettings(); A.click();
-    const was = G.mode;
-    G.mode = settings.easy ? 'easy' : 'normal';                  // effet immédiat sur la partie en cours
-    if (G.mode === 'easy' && was !== 'easy') G.rescues = Game.RESCUES;
-    save();
-  });
+  document.querySelectorAll('#opt-level button').forEach(b => b.addEventListener('click', () => { A.click(); setLevel(b.dataset.v, true); }));
+  $('opt-sensi').addEventListener('input', e => { settings.sensi = +e.target.value; syncOpts(); saveSettings(); });
+  $('opt-lift').addEventListener('input', e => { settings.lift = +e.target.value; syncOpts(); saveSettings(); });
   $('opt-vibe').addEventListener('change', e => { settings.vibrate = e.target.checked; A.vibrate = settings.vibrate; saveSettings(); A.vib(15); });
 
   /* ---------- démo statique (même contenu que la capture de référence) ---------- */
@@ -437,7 +466,7 @@
     if (drag) {
       const piece = G.pieces[drag.slot];
       const g = clamp01((t - drag.t0) / 150), eg = easeOutCubic(g);
-      const tg = dragTarget(drag.p, piece);
+      const tg = dragTarget(drag, piece);
       drag.center = { x: drag.from.x + (tg.x - drag.from.x) * eg, y: drag.from.y + (tg.y - drag.from.y) * eg };
       drag.cell = drag.from.cell + (C - drag.from.cell) * easeOutBack(g, 1.2);
       // aimantation
