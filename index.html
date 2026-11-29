@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Cosy Blocks</title>
+<meta name="apple-mobile-web-app-title" content="Cosy Blocks">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#D4B896">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="shake">
+  <canvas id="bgcv"></canvas>
+  <canvas id="cv"></canvas>
+
+  <!-- Le "stage" fait 924×1999 px (dimensions de la capture) et est mis à l'échelle par JS -->
+  <div id="stage">
+    <!-- Meilleur score -->
+    <div id="best-wrap">
+      <svg id="crown" viewBox="0 0 96 72" width="96" height="72" aria-hidden="true">
+        <g stroke="#2c4fa6" stroke-width="5" stroke-linejoin="round" fill="#0f2c72">
+          <path d="M10 18 Q18 16 24 30 Q30 22 36 12 Q48 8 60 12 Q66 22 72 30 Q78 16 86 18 Q90 26 84 52 L12 52 Q6 26 10 18 Z"/>
+          <circle cx="12" cy="17" r="7"/><circle cx="48" cy="10" r="7"/><circle cx="84" cy="17" r="7"/>
+        </g>
+        <rect x="14" y="48" width="68" height="14" rx="3" fill="#f5b42a" stroke="#2c4fa6" stroke-width="4"/>
+        <rect x="18" y="51" width="60" height="4" rx="2" fill="#ffd861" opacity=".8"/>
+      </svg>
+      <span id="best">0</span>
+    </div>
+
+    <!-- Boutons haut droite -->
+    <button id="btn-gallery" class="hud-btn" aria-label="Galerie">
+      <svg viewBox="0 0 80 80" width="80" height="80" aria-hidden="true">
+        <defs><linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eadccd"/><stop offset="1" stop-color="#d8c5b2"/></linearGradient></defs>
+        <rect x="4" y="4" width="72" height="66" rx="8" fill="url(#gg)" stroke="#bfa994" stroke-width="2.5"/>
+        <path d="M8 62 L28 26 L42 46 L52 36 L72 62 Z" fill="#94776a"/>
+        <path d="M28 26 L42 46 L34 46 Z" fill="#a98d7e"/>
+        <circle cx="54" cy="22" r="6" fill="#f3e9de" opacity=".9"/>
+      </svg>
+      <i class="badge-beta">Beta</i>
+      <i class="dot"></i>
+    </button>
+    <button id="btn-settings" class="hud-btn" aria-label="Réglages">
+      <svg viewBox="0 0 80 80" width="96" height="96" aria-hidden="true">
+        <defs><linearGradient id="gear" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4e8d8"/><stop offset="1" stop-color="#dccbb6"/></linearGradient></defs>
+        <g transform="translate(40 44)" fill="url(#gear)" stroke="#b49f89" stroke-width="3.5" stroke-linejoin="round">
+          <path id="gearpath" d=""/>
+        </g>
+        <circle cx="40" cy="44" r="12" fill="#c5ae94" stroke="#b49f89" stroke-width="3.5"/>
+      </svg>
+      <i class="badge-new">NEW</i>
+    </button>
+
+    <!-- Score courant + cœur -->
+    <div id="heart-wrap">
+      <div id="heart-pulse">
+        <svg id="heart" viewBox="0 0 200 180" width="220" height="190" aria-hidden="true">
+          <defs>
+            <linearGradient id="hg" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#ffc060"/><stop offset=".55" stop-color="#ff9a26"/><stop offset="1" stop-color="#f07808"/>
+            </linearGradient>
+            <radialGradient id="hglow" cx=".5" cy=".5" r=".5">
+              <stop offset="0" stop-color="#ffb347" stop-opacity=".55"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <ellipse cx="100" cy="86" rx="98" ry="86" fill="url(#hglow)"/>
+          <path d="M100 160 C 24 108 8 70 24 42 C 40 14 82 18 100 50 C 118 18 160 14 176 42 C 192 70 176 108 100 160 Z" fill="url(#hg)" opacity=".92"/>
+          <path d="M34 50 C 40 30 66 28 80 40" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".16"/>
+          
+        </svg>
+      </div>
+      <div id="score">0</div>
+    </div>
+
+    <div id="floaters"></div>
+  </div>
+</div>
+
+<!-- Panneaux -->
+<div id="modal-settings" class="modal" hidden>
+  <div class="card">
+    <h2>Réglages</h2>
+    <label class="row"><span>Son</span><input type="checkbox" id="opt-sound"><i class="sw"></i></label>
+    <label class="row"><span>Musique</span><input type="checkbox" id="opt-music"><i class="sw"></i></label>
+    <label class="row"><span>Mode facile<small>Pièces plus simples et 3 coups de pouce</small></span><input type="checkbox" id="opt-easy"><i class="sw"></i></label>
+    <label class="row"><span>Vibration</span><input type="checkbox" id="opt-vibe"><i class="sw"></i></label>
+    <div class="btns">
+      <button class="pill ghost" id="btn-restart">Recommencer</button>
+      <button class="pill" data-close>Fermer</button>
+    </div>
+  </div>
+</div>
+
+<div id="modal-gallery" class="modal" hidden>
+  <div class="card">
+    <h2>Galerie</h2>
+    <p class="soft">Bientôt disponible&nbsp;✨</p>
+    <div class="btns"><button class="pill" data-close>D'accord</button></div>
+  </div>
+</div>
+
+<div id="modal-over" class="modal" hidden>
+  <div class="card over">
+    <h2>Partie terminée</h2>
+    <p class="soft" id="over-record" hidden>Nouveau record&nbsp;!</p>
+    <div class="over-score" id="over-score">0</div>
+    <div class="over-best"><span>Meilleur score</span> <b id="over-best">0</b></div>
+    <div class="btns"><button class="pill big" id="btn-replay">Rejouer</button></div>
+  </div>
+</div>
+
+<script src="pieces.js"></script>
+<script src="director.js"></script>
+<script src="game.js"></script>
+<script src="audio.js"></script>
+<script src="fx.js"></script>
+<script src="render.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

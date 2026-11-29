@@ -1,0 +1,6 @@
+{
+  "name": "block-blast",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": { "test": "node --test tests/logic.test.js tests/director.test.js", "start": "python3 -m http.server 8080 --bind 0.0.0.0" }
+}
