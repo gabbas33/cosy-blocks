@@ -1,4 +1,4 @@
-const CACHE = 'cosyblocks-v8';
+const CACHE = 'cosyblocks-v9';
 const FILES = ['./', 'index.html', 'style.css', 'pieces.js', 'director.js', 'director-worker.js', 'game.js', 'audio.js', 'fx.js', 'render.js', 'main.js',
   'manifest.webmanifest', 'fonts/nunito-var.woff2', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });

@@ -20,6 +20,7 @@
     multiLine: [0, 1, 3, 6, 10, 15, 21, 28, 36, 45, 55, 66, 78, 91, 105, 120, 136],
     perfect: 2400,
   };
+  const THEME_COUNT = 5;   // styles de blocs (cuir, gemmes, bonbons, bois, givre) : on change à chaque grille vidée
   const LINE_BONUS = SCORING.multiLine.map(k => k * SCORING.perClearedBlock * 8);
   const PERFECT_BONUS = SCORING.perfect;
   const COMBO_GRACE = 3; // nb de poses sans effacement avant que le combo retombe
@@ -39,6 +40,7 @@
       recent: [],        // dernières formes proposées (variété)
       mode: (opts && opts.mode) || 'normal',              // 'normal' | 'easy' | 'zen' (très facile)
       rescues: (opts && opts.mode) === 'easy' ? RESCUES : 0,
+      theme: 0,          // style des blocs
       pieces: [null, null, null],
       over: false,
     };
@@ -158,7 +160,10 @@
     }
     s.dry = nLines > 0 ? 0 : (s.dry || 0) + 1;
     const perfect = nLines > 0 && isEmpty(s.grid);
-    if (perfect) perfectPts = PERFECT_BONUS;
+    if (perfect) {
+      perfectPts = PERFECT_BONUS;
+      s.theme = ((s.theme | 0) + 1) % THEME_COUNT;   // grille vidée : nouveau style pour la suite
+    }
     const gained = placePts + linePts + perfectPts;
     s.score += gained;
 
@@ -182,16 +187,16 @@
   }
 
   function serialize(s) {
-    return JSON.stringify({ grid: s.grid, score: s.score, combo: s.combo, grace: s.grace, dry: s.dry || 0, recent: s.recent || [], pieces: s.pieces, over: s.over, mode: s.mode, rescues: s.rescues | 0 });
+    return JSON.stringify({ grid: s.grid, score: s.score, combo: s.combo, grace: s.grace, dry: s.dry || 0, recent: s.recent || [], pieces: s.pieces, over: s.over, mode: s.mode, rescues: s.rescues | 0, theme: s.theme | 0 });
   }
   function deserialize(str) {
     try {
       const o = JSON.parse(str);
       if (!o || !Array.isArray(o.grid) || o.grid.length !== N || !Array.isArray(o.pieces)) return null;
       if (!o.grid.every(r => Array.isArray(r) && r.length === N)) return null;
-      return { grid: o.grid, score: o.score | 0, combo: o.combo | 0, grace: o.grace | 0, dry: o.dry | 0, recent: Array.isArray(o.recent) ? o.recent : [], pieces: o.pieces, over: !!o.over, mode: o.mode === 'easy' || o.mode === 'zen' ? o.mode : 'normal', rescues: o.rescues | 0 };
+      return { grid: o.grid, score: o.score | 0, combo: o.combo | 0, grace: o.grace | 0, dry: o.dry | 0, recent: Array.isArray(o.recent) ? o.recent : [], pieces: o.pieces, over: !!o.over, mode: o.mode === 'easy' || o.mode === 'zen' ? o.mode : 'normal', rescues: o.rescues | 0, theme: Math.min(THEME_COUNT - 1, Math.max(0, o.theme | 0)) };
     } catch (e) { return null; }
   }
 
-  return { N, SCORING, LINE_BONUS, PERFECT_BONUS, COMBO_GRACE, RESCUES, emptyGrid, rescue, canRescue, stuckSlots, newState, refill, setPieces, dirCtx, generatePieces, findFullLines, previewLines, isEmpty, anyMove, lineScore, applyMove, serialize, deserialize };
+  return { N, THEME_COUNT, SCORING, LINE_BONUS, PERFECT_BONUS, COMBO_GRACE, RESCUES, emptyGrid, rescue, canRescue, stuckSlots, newState, refill, setPieces, dirCtx, generatePieces, findFullLines, previewLines, isEmpty, anyMove, lineScore, applyMove, serialize, deserialize };
 });

@@ -11,6 +11,7 @@ Puzzle de blocs en cuir sur une grille 8×8, pensé pour se détendre : on gliss
   - **Normal**, sans aide ;
   - **Facile**, par défaut : pièces plus simples, aimantation large et 3 coups de pouce par partie ;
   - **Très facile** : pièces choisies pour s'emboîter dans ta grille ou effacer une ligne tout de suite, coups de pouce illimités.
+- **Un nouveau style de blocs à chaque grille vidée** (« Perfect! ») : Cuir, Gemmes, Bonbons, Bois, Givre. Ce sont des styles originaux, et une nouvelle partie repart sur Cuir.
 - **Une sensibilité réglable** : la pièce peut aller jusqu'à 2,5 fois plus vite que le doigt. La hauteur de la pièce au-dessus du doigt se règle aussi.
 - **Le côté satisfaisant :** animations, particules, sons générés en direct et vibrations.
 - **Une sauvegarde locale** du record, de la partie en cours et des réglages.

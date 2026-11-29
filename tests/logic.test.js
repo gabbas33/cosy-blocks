@@ -117,3 +117,17 @@ test('sérialisation aller-retour', () => {
   assert.deepStrictEqual(d.grid, s.grid);
   assert.strictEqual(Game.deserialize('garbage'), null);
 });
+
+test('grille vidée : style suivant, sauvegardé avec la partie', () => {
+  const s = state();
+  assert.strictEqual(s.theme, 0);
+  for (let c = 0; c < 7; c++) s.grid[0][c] = 3;
+  Game.applyMove(s, 0, 0, 7);
+  assert.strictEqual(s.theme, 1);
+  assert.strictEqual(Game.deserialize(Game.serialize(s)).theme, 1);
+  s.theme = Game.THEME_COUNT - 1;
+  for (let c = 0; c < 7; c++) s.grid[0][c] = 3;
+  s.pieces[1] = P('dot');
+  Game.applyMove(s, 1, 0, 7);
+  assert.strictEqual(s.theme, 0, 'on revient au premier style après le dernier');
+});

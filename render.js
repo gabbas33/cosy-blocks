@@ -63,12 +63,8 @@
   /* ---------- sprites de blocs ---------- */
   const spriteCache = new Map();
   // variant : 'c' couleur, 'g' grisé, 'w' blanc (flash)
-  function makeSprite(ci, S, variant) {
-    const c = document.createElement('canvas'); c.width = c.height = S;
-    const g = c.getContext('2d');
-    let base = hex2rgb(COLORS[ci] || COLORS[0]);
-    if (variant === 'g') base = mix(base, [128, 120, 112], 0.86);
-    if (variant === 'w') base = [255, 250, 240];
+  /* ---------- styles de blocs (un nouveau style après chaque grille entièrement vidée) ---------- */
+  function drawLeather(g, S, base, variant) {
     const pad = Math.max(0.5, S * 0.01), w = S - pad * 2, rad = S * 0.12;
     const edge = variant === 'w' ? [255, 226, 170] : mix(base, [10, 0, 20], 0.38);
 
@@ -121,6 +117,135 @@
     g.strokeStyle = variant === 'w' ? 'rgba(220,150,70,.55)' : rgb(mix(base, [20, 0, 0], 0.42), 0.8);
     g.stroke();
     g.setLineDash([]);
+  }
+
+  // facette polygonale
+  function poly(g, pts, fill) {
+    g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+    g.closePath(); g.fillStyle = fill; g.fill();
+  }
+  function star(g, x, y, s, alpha) {
+    g.fillStyle = `rgba(255,255,255,${alpha})`;
+    g.beginPath(); g.moveTo(x, y - s);
+    g.quadraticCurveTo(x + s * .15, y - s * .15, x + s, y); g.quadraticCurveTo(x + s * .15, y + s * .15, x, y + s);
+    g.quadraticCurveTo(x - s * .15, y + s * .15, x - s, y); g.quadraticCurveTo(x - s * .15, y - s * .15, x, y - s); g.fill();
+  }
+
+  // Gemmes : pierre taillée, quatre facettes autour d'une table, éclat
+  function drawGem(g, S, base, variant) {
+    const p = S * 0.02, q = S - p, r = S * 0.1, i0 = S * 0.25, i1 = S - S * 0.25;
+    rr(g, p, p, q - p, q - p, r); g.fillStyle = rgb(mix(base, BLACK, 0.3)); g.fill();
+    g.save(); rr(g, p, p, q - p, q - p, r); g.clip();
+    poly(g, [[p, p], [q, p], [i1, i0], [i0, i0]], rgb(mix(base, WHITE, 0.5)));
+    poly(g, [[p, p], [i0, i0], [i0, i1], [p, q]], rgb(mix(base, WHITE, 0.2)));
+    poly(g, [[q, p], [q, q], [i1, i1], [i1, i0]], rgb(mix(base, BLACK, 0.16)));
+    poly(g, [[p, q], [i0, i1], [i1, i1], [q, q]], rgb(mix(base, BLACK, 0.34)));
+    const tg = g.createLinearGradient(i0, i0, i1, i1);
+    tg.addColorStop(0, rgb(mix(base, WHITE, 0.32))); tg.addColorStop(0.55, rgb(base)); tg.addColorStop(1, rgb(mix(base, BLACK, 0.1)));
+    g.fillStyle = tg; g.fillRect(i0, i0, i1 - i0, i1 - i0);
+    const hg = g.createRadialGradient(S * 0.42, S * 0.4, 0, S * 0.42, S * 0.4, S * 0.24);
+    hg.addColorStop(0, 'rgba(255,255,255,0.45)'); hg.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = hg; g.fillRect(i0, i0, i1 - i0, i1 - i0);
+    g.strokeStyle = 'rgba(255,255,255,0.3)'; g.lineWidth = Math.max(1, S * 0.012);
+    g.beginPath(); g.moveTo(p, p); g.lineTo(i0, i0); g.moveTo(q, p); g.lineTo(i1, i0); g.moveTo(p, q); g.lineTo(i0, i1); g.moveTo(q, q); g.lineTo(i1, i1); g.stroke();
+    g.strokeRect(i0, i0, i1 - i0, i1 - i0);
+    g.restore();
+    rr(g, p, p, q - p, q - p, r); g.lineWidth = Math.max(1, S * 0.02); g.strokeStyle = rgb(mix(base, BLACK, 0.5), 0.9); g.stroke();
+    if (variant !== 'w') star(g, S * 0.33, S * 0.33, S * 0.09, variant === 'g' ? 0.4 : 0.9);
+  }
+
+  // Bonbons : gelée brillante très arrondie, gros reflet
+  function drawJelly(g, S, base, variant) {
+    const p = S * 0.025, w = S - p * 2, r = S * 0.26;
+    const bg = g.createLinearGradient(0, p, 0, S - p);
+    bg.addColorStop(0, rgb(mix(base, WHITE, 0.38))); bg.addColorStop(0.5, rgb(base)); bg.addColorStop(1, rgb(mix(base, BLACK, 0.16)));
+    rr(g, p, p, w, w, r); g.fillStyle = bg; g.fill();
+    g.save(); rr(g, p, p, w, w, r); g.clip();
+    const sh = g.createRadialGradient(S * 0.5, S * 1.05, S * 0.1, S * 0.5, S * 1.05, S * 0.6);
+    sh.addColorStop(0, rgb(mix(base, BLACK, 0.25), 0.55)); sh.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = sh; g.fillRect(0, 0, S, S);
+    g.restore();
+    rr(g, p + S * 0.045, p + S * 0.045, w - S * 0.09, w - S * 0.09, r * 0.8);
+    g.lineWidth = Math.max(1, S * 0.025); g.strokeStyle = 'rgba(255,255,255,0.32)'; g.stroke();
+    g.save(); g.translate(S * 0.38, S * 0.27); g.rotate(-0.35);
+    const hl = g.createLinearGradient(0, -S * 0.12, 0, S * 0.12);
+    hl.addColorStop(0, 'rgba(255,255,255,0.85)'); hl.addColorStop(1, 'rgba(255,255,255,0.15)');
+    g.fillStyle = hl; g.beginPath(); g.ellipse(0, 0, S * 0.25, S * 0.11, 0, 0, Math.PI * 2); g.fill();
+    g.restore();
+    g.fillStyle = 'rgba(255,255,255,0.35)'; g.beginPath(); g.arc(S * 0.72, S * 0.72, S * 0.05, 0, Math.PI * 2); g.fill();
+    rr(g, p, p, w, w, r); g.lineWidth = Math.max(1, S * 0.025); g.strokeStyle = rgb(mix(base, BLACK, 0.32), 0.85); g.stroke();
+  }
+
+  // Bois teinté : veines ondulées, nœud, chanfrein, vernis
+  function drawWood(g, S, base, variant, ci) {
+    const p = S * 0.015, w = S - p * 2, r = S * 0.08;
+    rr(g, p, p, w, w, r); g.fillStyle = rgb(base); g.fill();
+    g.save(); rr(g, p, p, w, w, r); g.clip();
+    let seed = (ci + 3) * 9301;
+    const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+    for (let i = 0; i < 11; i++) {
+      const y0 = S * (0.06 + i * 0.088), ph = rnd() * 6, fq = 1 + rnd() * 1.5;
+      g.beginPath();
+      for (let x = 0; x <= S; x += S / 24) {
+        const y = y0 + Math.sin((x / S) * Math.PI * 2 * fq + ph) * S * 0.018;
+        x === 0 ? g.moveTo(x, y) : g.lineTo(x, y);
+      }
+      g.lineWidth = S * (0.008 + rnd() * 0.01);
+      g.strokeStyle = i % 2 ? rgb(mix(base, BLACK, 0.28), 0.55) : rgb(mix(base, WHITE, 0.18), 0.35);
+      g.stroke();
+    }
+    g.lineWidth = Math.max(1, S * 0.01); g.strokeStyle = rgb(mix(base, BLACK, 0.35), 0.6);
+    for (let k = 0; k < 3; k++) { g.beginPath(); g.ellipse(S * 0.66, S * 0.46, S * (0.03 + k * 0.025), S * (0.018 + k * 0.014), 0, 0, Math.PI * 2); g.stroke(); }
+    const vg = g.createLinearGradient(0, 0, S, S);
+    vg.addColorStop(0, 'rgba(255,255,255,0.22)'); vg.addColorStop(0.35, 'rgba(255,255,255,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.18)');
+    g.fillStyle = vg; g.fillRect(0, 0, S, S);
+    g.restore();
+    const b = S * 0.06;
+    const bv = g.createLinearGradient(0, 0, S, S);
+    bv.addColorStop(0, 'rgba(255,255,255,0.5)'); bv.addColorStop(0.5, 'rgba(255,255,255,0.05)'); bv.addColorStop(1, 'rgba(0,0,0,0.4)');
+    rr(g, p + b / 2, p + b / 2, w - b, w - b, r * 0.7); g.lineWidth = b; g.strokeStyle = bv; g.stroke();
+    rr(g, p, p, w, w, r); g.lineWidth = Math.max(1, S * 0.018); g.strokeStyle = rgb(mix(base, BLACK, 0.55), 0.9); g.stroke();
+  }
+
+  // Givre : glace translucide, reflets en biais, cristaux
+  function drawFrost(g, S, base, variant, ci) {
+    const p = S * 0.02, w = S - p * 2, r = S * 0.14;
+    const bg = g.createLinearGradient(0, 0, S, S);
+    bg.addColorStop(0, rgb(mix(base, WHITE, 0.62))); bg.addColorStop(0.6, rgb(mix(base, WHITE, 0.12))); bg.addColorStop(1, rgb(mix(base, [40, 70, 130], 0.18)));
+    rr(g, p, p, w, w, r); g.fillStyle = bg; g.fill();
+    g.save(); rr(g, p, p, w, w, r); g.clip();
+    g.fillStyle = 'rgba(255,255,255,0.38)';
+    g.beginPath(); g.moveTo(S * 0.12, S); g.lineTo(S * 0.42, S); g.lineTo(S, S * 0.42); g.lineTo(S, S * 0.12); g.closePath(); g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.22)';
+    g.beginPath(); g.moveTo(0, S * 0.5); g.lineTo(0, S * 0.66); g.lineTo(S * 0.66, 0); g.lineTo(S * 0.5, 0); g.closePath(); g.fill();
+    let seed = (ci + 7) * 7919;
+    const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+    for (let k = 0; k < 7; k++) { const x = S * (0.15 + rnd() * 0.7), y = S * (0.15 + rnd() * 0.7); star(g, x, y, S * (0.02 + rnd() * 0.025), 0.75); }
+    g.restore();
+    rr(g, p + S * 0.06, p + S * 0.06, w - S * 0.12, w - S * 0.12, r * 0.7);
+    g.lineWidth = Math.max(1, S * 0.028); g.strokeStyle = 'rgba(255,255,255,0.7)'; g.stroke();
+    rr(g, p, p, w, w, r); g.lineWidth = Math.max(1, S * 0.022); g.strokeStyle = rgb(mix(base, [30, 50, 110], 0.45), 0.85); g.stroke();
+  }
+
+  // ordre des couleurs commun : violet, rouge, vert, jaune, bleu, orange
+  const THEMES = [
+    { name: 'Cuir', colors: COLORS, draw: drawLeather },
+    { name: 'Gemmes', colors: ['#9B3DFF', '#E0245E', '#14B37D', '#FFB000', '#2F7BFF', '#FF6A2B'], draw: drawGem },
+    { name: 'Bonbons', colors: ['#B266FF', '#FF4F7B', '#4CD964', '#FFD23F', '#38BDF8', '#FF9F43'], draw: drawJelly },
+    { name: 'Bois', colors: ['#7B4F9E', '#B4412F', '#4F8A3C', '#C9962B', '#3A6EA5', '#C46A2B'], draw: drawWood },
+    { name: 'Givre', colors: ['#B9A4FF', '#FF9EC4', '#7FE3C0', '#FFE08A', '#8FD3FF', '#FFC08A'], draw: drawFrost },
+  ];
+  let theme = 0;
+
+  function makeSprite(ci, S, variant, th) {
+    const c = document.createElement('canvas'); c.width = c.height = S;
+    const g = c.getContext('2d');
+    const T = THEMES[th];
+    let base = hex2rgb(T.colors[ci] || T.colors[0]);
+    if (variant === 'g') base = mix(base, [128, 120, 112], 0.86);
+    if (variant === 'w') base = [255, 250, 240];
+    T.draw(g, S, base, variant, Math.max(0, ci));
     return c;
   }
   // Résolutions fixes : tray, case du plateau, case gonflée (effacement). Toute autre taille est
@@ -132,9 +257,9 @@
   }
   function sprite(ci, S, variant) {
     S = bucketFor(S);
-    const key = ci + '|' + S + '|' + variant;
+    const key = theme + '|' + ci + '|' + S + '|' + variant;
     let s = spriteCache.get(key);
-    if (!s) { s = makeSprite(ci, S, variant); spriteCache.set(key, s); }
+    if (!s) { s = makeSprite(ci, S, variant, theme); spriteCache.set(key, s); }
     return s;
   }
 
@@ -160,11 +285,9 @@
     spriteCache.clear();
     const bc = Math.round(BOARD.cell * L.k);
     buckets = [Math.round(TRAY.cell * L.k), bc, Math.round(bc * 1.22)];
-    // pré-rendu de tous les sprites utiles (le grisé n'existe qu'aux deux premières tailles)
-    for (const b of buckets) {
-      for (let ci = 0; ci < COLORS.length; ci++) { sprite(ci, b, 'c'); if (b !== buckets[2]) sprite(ci, b, 'g'); }
-      sprite(-1, b, 'w');
-    }
+    // pré-rendu des sprites du style en cours ; le style suivant se prépare en arrière-plan
+    for (const job of spriteJobs(theme)) sprite(job[0], job[1], job[2]);
+    prewarm((theme + 1) % THEMES.length);
     const bg = buildBg(L);
     const bctx = bgcv.getContext('2d');
     bctx.setTransform(1, 0, 0, 1, 0, 0); bctx.drawImage(bg, 0, 0);
@@ -358,6 +481,41 @@
   };
 
   R.sprite = sprite;
+
+  // ---- styles : changement, palette, préparation en tâche de fond ----
+  function spriteJobs(th) {
+    const jobs = [];
+    for (const b of buckets) {
+      for (let ci = 0; ci < 6; ci++) { jobs.push([ci, b, 'c', th]); if (b !== buckets[2]) jobs.push([ci, b, 'g', th]); }
+      jobs.push([-1, b, 'w', th]);
+    }
+    return jobs;
+  }
+  let warmTimer = null;
+  function prewarm(th) {
+    clearTimeout(warmTimer);
+    const jobs = spriteJobs(th);
+    const tick = () => {
+      // deux sprites par tranche : quelques millisecondes, jamais d'image bloquée
+      for (let k = 0; k < 2 && jobs.length; k++) {
+        const [ci, S, variant, t2] = jobs.shift();
+        const key = t2 + '|' + ci + '|' + S + '|' + variant;
+        if (!spriteCache.has(key)) spriteCache.set(key, makeSprite(ci, S, variant, t2));
+      }
+      if (jobs.length) warmTimer = setTimeout(tick, 40);
+    };
+    warmTimer = setTimeout(tick, 400);
+  }
+  R.THEME_NAMES = THEMES.map(x => x.name);
+  R.THEME_COUNT = THEMES.length;
+  R.getTheme = () => theme;
+  R.setTheme = th => {
+    th = ((th | 0) % THEMES.length + THEMES.length) % THEMES.length;
+    if (th === theme) return;
+    theme = th;
+    if (R.L) { for (const job of spriteJobs(theme)) sprite(job[0], job[1], job[2]); prewarm((theme + 1) % THEMES.length); }
+  };
+  R.palette = () => THEMES[theme].colors;
   R.spriteCount = () => spriteCache.size;
   window.R = R;
 })();

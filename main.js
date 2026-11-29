@@ -87,6 +87,7 @@
     resetVisuals();
     bestBeaten = beaten;
     G = snap;
+    applyTheme(false);                     // annuler un « Perfect! » rend aussi l'ancien style
     if (G.mode !== settings.level) setLevel(settings.level, false);
     shownScore = -1;                       // le score redescend en roulant
     scheduleSpawn(60);
@@ -97,6 +98,20 @@
     keepAwake(1500);
     A.pickup(); A.vib(8);
     comboSub('Coup annulé', 1420);
+  }
+
+  /* ---------- style des blocs ---------- */
+  function applyTheme(celebrate) {
+    const th = G.theme | 0;
+    if (R.getTheme() === th) return;
+    R.setTheme(th);
+    keepAwake(1500);
+    if (!celebrate) return;
+    comboSub('Nouveau style : ' + R.THEME_NAMES[th], 1420);
+    FX.sparkles(462, 1530, 30, 340);
+    A.record(); A.vib([10, 30, 10]);
+    const t = now();
+    for (let i = 0; i < 3; i++) if (G.pieces[i] && slots[i].appearAt === undefined) slots[i].appearAt = t + i * 90;  // petit rebond des pièces
   }
 
   /* ---------- démarrage d'une partie ---------- */
@@ -188,6 +203,7 @@
       if (G.mode !== settings.level) setLevel(settings.level, false);
     }
     dispScore = G.score; shownScore = -1;
+    applyTheme(false);
     if (best > 0 && G.score > best) bestBeaten = true;
     scheduleSpawn(150);
     for (let i = 0; i < 3; i++) slots[i].gray = 0;
@@ -408,11 +424,13 @@
       if (res.perfect) { at(320, () => comboWord('Perfect!', 4, 860)); }
       else at(260, () => comboWord(words[tier], tier, res.combo >= 2 ? 840 : 880));
       if (res.combo >= 2) {
-        at(400, () => { comboSub('Combo x' + res.combo, res.perfect ? 1010 : 985); A.combo(res.combo); FX.confetti(462, 900, 16 + res.combo * 6, ['#A63BC4', '#D32F2F', '#2E9E3F', '#F2C21A', '#1FA8E0', '#EF7B1F']); });
+        at(400, () => { comboSub('Combo x' + res.combo, res.perfect ? 1010 : 985); A.combo(res.combo); FX.confetti(462, 900, 16 + res.combo * 6, R.palette()); });
       }
       at(300, () => heartPop(res.nLines >= 3 || res.combo >= 4 || res.perfect));
       if (res.nLines >= 3 || res.combo >= 4 || res.perfect) at(330, () => FX.shake(res.perfect ? 7 : 4.5, 520));
       if (res.perfect) at(350, () => { A.perfect(); FX.goldRain(70); FX.sparkles(462, 880, 36, 330); });
+      // grille vidée : les blocs suivants changent de style, une fois l'explosion terminée
+      if (res.perfect) at(clearDelay + 420, () => applyTheme(true));
     } else {
       at(20, () => heartPop(false));
     }
@@ -534,7 +552,7 @@
       const e = clearing[i];
       if (t - e.t0 >= R.CLEAR_DUR) {
         const x = B.x + e.c * C + C / 2, y = B.y + e.r * C + C / 2;
-        FX.burst(x, y, R.COLORS[e.ci] || '#fff', 8, 17);
+        FX.burst(x, y, R.palette()[e.ci] || '#fff', 8, 17);
         FX.sparkles(x, y, 1, 20);
         clearing.splice(i, 1);
       }
