@@ -1812,6 +1812,11 @@ local function mount(mode: string)
 end
 
 function GameController.start()
+	-- l'écran « Appuie sur Jouer » (visible dans Studio en mode édition) n'a plus de raison d'être
+	local hint = localPlayer:WaitForChild("PlayerGui"):FindFirstChild("EditorHint")
+	if hint then
+		hint:Destroy()
+	end
 	remotes = Net.wait(ReplicatedStorage)
 	mount(wantedLayout())
 	local function onResize()

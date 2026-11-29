@@ -22,6 +22,9 @@
     "StarterGui": {
       "$properties": {
         "ScreenOrientation": "Portrait"
+      },
+      "EditorHint": {
+        "$path": "src/startergui/EditorHint.model.json"
       }
     },
     "Players": {

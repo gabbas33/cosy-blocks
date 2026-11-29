@@ -1,0 +1,48 @@
+{
+  "ClassName": "ScreenGui",
+  "Properties": {
+    "IgnoreGuiInset": true,
+    "ResetOnSpawn": false,
+    "DisplayOrder": 10
+  },
+  "Children": [
+    {
+      "Name": "Fond",
+      "ClassName": "Frame",
+      "Properties": {
+        "Size": { "UDim2": [[1, 0], [1, 0]] },
+        "BackgroundColor3": { "Color3": [0.776, 0.682, 0.58] },
+        "BorderSizePixel": 0
+      },
+      "Children": [
+        {
+          "Name": "Titre",
+          "ClassName": "TextLabel",
+          "Properties": {
+            "AnchorPoint": { "Vector2": [0.5, 0.5] },
+            "Position": { "UDim2": [[0.5, 0], [0.4, 0]] },
+            "Size": { "UDim2": [[0.8, 0], [0.14, 0]] },
+            "BackgroundTransparency": 1,
+            "Text": "Cosy Blocks",
+            "TextScaled": true,
+            "TextColor3": { "Color3": [1, 1, 1] },
+            "TextStrokeTransparency": 0.6
+          }
+        },
+        {
+          "Name": "Aide",
+          "ClassName": "TextLabel",
+          "Properties": {
+            "AnchorPoint": { "Vector2": [0.5, 0.5] },
+            "Position": { "UDim2": [[0.5, 0], [0.56, 0]] },
+            "Size": { "UDim2": [[0.8, 0], [0.07, 0]] },
+            "BackgroundTransparency": 1,
+            "Text": "Appuie sur ▶ Jouer (F5) pour lancer le jeu",
+            "TextScaled": true,
+            "TextColor3": { "Color3": [0.35, 0.24, 0.17] }
+          }
+        }
+      ]
+    }
+  ]
+}
