@@ -66,6 +66,39 @@
     $('gearpath').setAttribute('d', 'M' + pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z');
   })();
 
+  /* ---------- annuler le dernier coup ---------- */
+  let undoStack = [];                      // état de la partie avant chaque coup (le plus récent à la fin)
+  const MAX_UNDO = 30;
+  function pushUndo() {
+    undoStack.push(Game.serialize(G));
+    if (undoStack.length > MAX_UNDO) undoStack.shift();
+  }
+  function refreshUndo() {
+    const none = undoStack.length === 0;
+    $('btn-undo').disabled = none;
+    $('btn-undo-over').hidden = none;
+  }
+  function undo() {
+    const raw = undoStack.pop();
+    const snap = raw && Game.deserialize(raw);
+    if (!snap) { refreshUndo(); return; }
+    reqGen++;                              // ignore les pièces encore en calcul pour le coup annulé
+    const beaten = bestBeaten;
+    resetVisuals();
+    bestBeaten = beaten;
+    G = snap;
+    if (G.mode !== settings.level) setLevel(settings.level, false);
+    shownScore = -1;                       // le score redescend en roulant
+    scheduleSpawn(60);
+    for (let i = 0; i < 3; i++) { slots[i].gray = 0; slots[i].spawnSound = false; }
+    closeModals();
+    save();
+    refreshUndo();
+    keepAwake(1500);
+    A.pickup(); A.vib(8);
+    comboSub('Coup annulé', 1420);
+  }
+
   /* ---------- démarrage d'une partie ---------- */
   function resetVisuals() {
     popAt = grid2d(0); clearing = []; lineFlash = []; drag = null; goT0 = null; bestBeaten = false;
@@ -148,6 +181,7 @@
 
   function startNew(saved) {
     reqGen++;
+    undoStack = [];
     resetVisuals();
     G = saved || Game.newState(undefined, { budgetMs: 15, mode: settings.level });
     if (!DEMO) {                                    // une partie sauvegardée suit le réglage actuel
@@ -158,6 +192,7 @@
     scheduleSpawn(150);
     for (let i = 0; i < 3; i++) slots[i].gray = 0;
     save();
+    refreshUndo();
   }
   function save() {
     if (DEMO) return;
@@ -314,6 +349,7 @@
       flights.push({ piece, t0: t, dur: DROP_MS, from: { x: drag.center.x, y: drag.center.y, cell: drag.cell },
         to: { x: B.x + snap.c * C + piece.w * C / 2, y: B.y + snap.r * C + piece.h * C / 2 } });
       drag = null;
+      pushUndo();
       commitDrop(slot, snap, t + DROP_MS);
     } else {
       const sl = slots[drag.slot];
@@ -402,6 +438,8 @@
     A.gameover(); A.vib([20, 40, 20]);
     store.set('bb_best', best);
     setTimeout(() => {
+      if (!G.over) return;                 // coup annulé pendant la vague de fin
+      refreshUndo();
       $('over-score').textContent = G.score;
       $('over-best').textContent = best;
       $('over-record').hidden = !(bestBeaten && G.score >= best && G.score > 0);
@@ -418,7 +456,13 @@
   function newGame() { closeModals(); startNew(); }
   $('btn-restart').addEventListener('click', () => { A.click(); newGame(); });
   $('btn-replay').addEventListener('click', () => { A.click(); newGame(); });
+  $('btn-undo').addEventListener('click', undo);
+  $('btn-undo-over').addEventListener('click', undo);
+  document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !drag) { e.preventDefault(); undo(); }
+  });
   function syncOpts() {
+    refreshUndo();
     $('opt-sound').checked = settings.sound; $('opt-music').checked = settings.music; $('opt-vibe').checked = settings.vibrate;
     document.querySelectorAll('#opt-level button').forEach(b => { const on = b.dataset.v === settings.level; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
     $('level-hint').textContent = LEVEL_HINT[settings.level];

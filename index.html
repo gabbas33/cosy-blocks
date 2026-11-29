@@ -108,6 +108,7 @@
       <input type="range" id="opt-lift" min="0.5" max="2.5" step="0.1">
       <small>Distance entre ton doigt et la pièce que tu tiens.</small>
     </div>
+    <button type="button" class="pill ghost wide" id="btn-undo">↶ Annuler le dernier coup</button>
     <div class="btns">
       <button class="pill ghost" id="btn-restart">Recommencer</button>
       <button class="pill" data-close>Fermer</button>
@@ -129,7 +130,10 @@
     <p class="soft" id="over-record" hidden>Nouveau record&nbsp;!</p>
     <div class="over-score" id="over-score">0</div>
     <div class="over-best"><span>Meilleur score</span> <b id="over-best">0</b></div>
-    <div class="btns"><button class="pill big" id="btn-replay">Rejouer</button></div>
+    <div class="btns col">
+      <button class="pill big" id="btn-replay">Rejouer</button>
+      <button type="button" class="pill ghost" id="btn-undo-over">↶ Annuler le dernier coup</button>
+    </div>
   </div>
 </div>
 
